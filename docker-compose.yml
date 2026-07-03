@@ -1,0 +1,99 @@
+# docker-compose.yml
+# 自包含 xxl-job 栈：MySQL 8 + admin + 执行器示例。
+# 只想要 admin UI 时，删掉下方 xxl-job-executor-sample 服务块（及对应 volume）即可。
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xxl-job-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pwd}
+      MYSQL_DATABASE: xxl_job
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 仅首次（空卷）执行：建 xxl_job 库 + 8 张表 + 默认 admin/123456
+      - ./doc/db/tables_xxl_job.sql:/docker-entrypoint-initdb.d/tables_xxl_job.sql:ro
+    ports:
+      - "3306:3306"   # 生产建议删掉，仅调试保留
+    healthcheck:
+      # 校验表确已建好（而非 mysqld 刚 ping 通），保证 admin depends_on 安全
+      test: ["CMD-SHELL", "mysql -uroot -p\"$$MYSQL_ROOT_PASSWORD\" xxl_job -e 'SELECT 1 FROM xxl_job_user LIMIT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    networks:
+      - xxl-job-net
+
+  xxl-job-admin:
+    build:
+      context: .
+      dockerfile: xxl-job-admin/Dockerfile
+    image: xxl-job-admin:3.1.1-fork
+    container_name: xxl-job-admin
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: xxl_job
+      MYSQL_USER: root
+      XXL_JOB_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pwd}
+      XXL_JOB_ACCESS_TOKEN: ${XXL_JOB_ACCESS_TOKEN:-default_token}
+      XXL_JOB_I18N: ${XXL_JOB_I18N:-zh_CN}
+      JAVA_OPTS: "-Xms512m -Xmx512m"
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    volumes:
+      - admin-logs:/data/applogs/xxl-job
+    healthcheck:
+      # actuator 在 admin pom 依赖里；端点随 context-path，路径为 /xxl-job-admin/actuator/health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/xxl-job-admin/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - xxl-job-net
+
+  # ----------------------------------------------------------------------
+  # 执行器示例 —— 不需要可直接删整个服务块（连同下方 executor-logs volume）。
+  # ----------------------------------------------------------------------
+  xxl-job-executor-sample:
+    build:
+      context: .
+      dockerfile: xxl-job-executor-samples/xxl-job-executor-sample-springboot/Dockerfile
+    image: xxl-job-executor-sample:3.1.1-fork
+    container_name: xxl-job-executor-sample
+    restart: unless-stopped
+    depends_on:
+      xxl-job-admin:
+        condition: service_healthy
+    environment:
+      XXL_JOB_ADMIN_ADDRESSES: http://xxl-job-admin:8080/xxl-job-admin
+      XXL_JOB_ACCESS_TOKEN: ${XXL_JOB_ACCESS_TOKEN:-default_token}
+      JAVA_OPTS: "-Xms256m -Xmx256m"
+      TZ: Asia/Shanghai
+    ports:
+      - "9999:9999"   # xxl-job RPC，仅供调试；compose 网络内通信不需要发布
+      # - "8081:8081" # 执行器示例自身的 Spring MVC 演示端点（可选）
+    volumes:
+      - executor-logs:/data/applogs/xxl-job
+    networks:
+      - xxl-job-net
+
+volumes:
+  mysql-data:
+  admin-logs:
+  executor-logs:
+
+networks:
+  xxl-job-net:
+    driver: bridge

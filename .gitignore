@@ -5,3 +5,7 @@
 target/
 .DS_Store
 .gitattributes
+
+# docker compose 本地密钥（勿入库）
+.env
+*.env.local

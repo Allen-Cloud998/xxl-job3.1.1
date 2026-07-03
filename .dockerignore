@@ -1,0 +1,40 @@
+# Maven 构建产物（多阶段会在镜像内重新编译，避免本地旧 jar 干扰）
+**/target/
+
+# VCS / IDE
+.git/
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+.classpath
+.project
+*.iml
+*.ipr
+*.iws
+
+# OS 噪声
+.DS_Store
+Thumbs.db
+
+# 日志 & JVM 崩溃 dump
+**/*.log
+hs_err_pid*.log
+replay_pid*.log
+**/logs/
+**/applogs/
+
+# 本地密钥 & compose 产物（不需要进镜像）
+# 重要：.env* 被排除，密钥永远不会进入镜像层
+.env
+.env.*
+!.env.example
+docker-compose.yml
+docker-compose.*.yml
+
+# 编译不需要的顶层文档
+README.md
+LICENSE
+NOTICE
+joblog-jobdesc-worklog.md
+CLAUDE.md
