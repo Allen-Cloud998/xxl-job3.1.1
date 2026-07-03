@@ -111,6 +111,7 @@ $(function() {
 							return '<a class="logTips" href="javascript:;" >'+ row.jobId +'<span style="display:none;">'+ temp +'</span></a>';
 						}
 					},
+					{ "data": 'jobDesc', "visible" : true, "width":'15%' },
 					{ "data": 'jobGroup', "visible" : false},
 					{
 						"data": 'triggerTime',

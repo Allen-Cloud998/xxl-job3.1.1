@@ -13,6 +13,7 @@ public class XxlJobLog {
 	// job info
 	private int jobGroup;
 	private int jobId;
+	private String jobDesc;		// 任务描述，来自 xxl_job_info.job_desc（pageList LEFT JOIN 带出，非本表列）
 
 	// execute info
 	private String executorAddress;
@@ -56,6 +57,14 @@ public class XxlJobLog {
 
 	public void setJobId(int jobId) {
 		this.jobId = jobId;
+	}
+
+	public String getJobDesc() {
+		return jobDesc;
+	}
+
+	public void setJobDesc(String jobDesc) {
+		this.jobDesc = jobDesc;
 	}
 
 	public String getExecutorAddress() {
