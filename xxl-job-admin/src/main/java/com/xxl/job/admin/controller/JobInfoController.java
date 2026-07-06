@@ -70,7 +70,7 @@ public class JobInfoController {
 	@RequestMapping("/pageList")
 	@ResponseBody
 	public Map<String, Object> pageList(@RequestParam(value = "start", required = false, defaultValue = "0") int start,
-										@RequestParam(value = "length", required = false, defaultValue = "10") int length,
+										@RequestParam(value = "length", required = false, defaultValue = "25") int length,
 										@RequestParam("jobGroup") int jobGroup,
 										@RequestParam("triggerStatus") int triggerStatus,
 										@RequestParam("jobDesc") String jobDesc,

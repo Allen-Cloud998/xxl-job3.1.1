@@ -3,6 +3,7 @@ $(function() {
 	// init date tables
 	var jobTable = $("#job_list").dataTable({
 		"deferRender": true,
+		"pageLength": 25,	// 默认每页 25 条（下拉框仍可切 10/25/50/100）
 		"processing" : true,
 	    "serverSide": true,
 		"ajax": {
